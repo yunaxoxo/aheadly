@@ -13,7 +13,7 @@
 Existing tool prefetchers wait until Step A finishes before guessing Step B, require intrusive code decorators, and lack resource controls when workloads turn unpredictable. `foresight` solves all three at the runtime and protocol layers:
 
 1. **Intra-Turn Streaming & Keystroke Interception:** Parses partial streaming tool-call JSON prefixes and live keystroke streams in real time—launching speculative execution *while* tokens are still arriving and firing cooperative cancellation tokens the millisecond a new token diverges.
-2. **Zero-Code-Change Transparent MCP Proxy (`foresight proxy`):** Sits transparently between any MCP client (Claude Code, Cursor, local agents) and downstream MCP servers (such as `sift mcp`), inspecting `Mcp-Method` / `Mcp-Name` metadata and accelerating read-only tool calls without modifying server code.
+2. **Zero-Code-Change Transparent MCP Proxy (`foresight proxy`):** Sits transparently between any MCP client (Claude Code, Cursor, local agents) and downstream MCP servers, inspecting `Mcp-Method` / `Mcp-Name` metadata and accelerating read-only tool calls without modifying server code.
 3. **Rust Two-Level Adaptive Predictor (`foresight_core/`):** Combines a Global History Register (GHR), Pattern History Table (PHT), and streaming prefix trie in Rust via PyO3 to score candidate next actions in `< 50 microseconds`.
 4. **Capability Fence & Waste Circuit Breaker:** Enforces a strict `PURE_READ` vs. `MUTATING` capability gate so side-effecting calls never run speculatively, paired with a sliding-window **Waste Circuit Breaker** that dynamically throttles speculation width `K` (`0..3`) when hit rates drop.
 
@@ -40,7 +40,7 @@ Existing tool prefetchers wait until Step A finishes before guessing Step B, req
                  │                                 │
                  └────────────────┬────────────────┘
                                   ▼
-                 [ Speculation Verification Table ]
+                 [ Speculation Verification Buffer ]
                    ├── EXACT HIT -> 0ms Instant Return & Commit
                    └── DIVERGED  -> Instant Abort & Reclaim Slots
 ```
@@ -74,20 +74,11 @@ maturin develop --release -m foresight_core/Cargo.toml
 pytest
 
 # Wrap any existing MCP server transparently with speculative acceleration
-foresight proxy --target "sift mcp"
+foresight proxy --target "<mcp-server-command>"
 
 # Launch the Live Speculation Telemetry Cockpit
 uvicorn foresight.server:app --reload
 ```
-
----
-
-## Ecosystem Role (`kuro` · `sift` · `drift` · `foresight`)
-
-* **`kuro`** — Deterministic Compute, Static Bounds & O(1) Reverse Execution
-* **`sift`** — Zero-Copy `mmap` Hybrid Search & Token-Budgeted Context Packing
-* **`drift`** — Local-First Causal State Sync & Quarantined AI Collaboration
-* **`foresight`** — Two-Level Branch Prediction & Speculative Execution Runtime
 
 ---
 
