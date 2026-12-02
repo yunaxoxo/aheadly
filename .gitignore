@@ -13,8 +13,8 @@ __pycache__/
 /build/
 
 # Compiled extension that `maturin develop` drops into the package
-foresight/_core*.so
-foresight/_core*.pyd
+aheadly/_core*.so
+aheadly/_core*.pyd
 
 # Session traces
 *.jsonl

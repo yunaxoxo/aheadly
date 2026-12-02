@@ -1,4 +1,4 @@
-"""Canonical keys (foresight/canon.py)."""
+"""Canonical keys (aheadly/canon.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 from hypothesis import given
 from hypothesis import strategies as st
 
-from foresight.canon import canonical_key
+from aheadly.canon import canonical_key
 from tests.helpers import call_or_skip
 
 JSON = st.recursive(

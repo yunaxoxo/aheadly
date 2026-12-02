@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from foresight.errors import PolicyError
-from foresight.policy import Policy, suggestions
+from aheadly.errors import PolicyError
+from aheadly.policy import Policy, suggestions
 
 
 def test_no_file_means_nothing_is_speculable() -> None:

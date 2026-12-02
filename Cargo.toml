@@ -1,6 +1,6 @@
 # Workspace root; the only member is the PyO3 extension crate.
 [workspace]
-members = ["foresight_core"]
+members = ["aheadly_core"]
 resolver = "3"
 
 [profile.release]

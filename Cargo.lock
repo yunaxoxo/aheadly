@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "foresight_core"
+name = "aheadly_core"
 version = "0.1.0"
 dependencies = [
  "pyo3",

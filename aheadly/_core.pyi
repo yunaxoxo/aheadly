@@ -1,4 +1,4 @@
-# Type stub for the Rust extension (foresight_core/src/lib.rs). Keep in step with it.
+# Type stub for the Rust extension (aheadly_core/src/lib.rs). Keep in step with it.
 
 class Predictor:
     def __init__(

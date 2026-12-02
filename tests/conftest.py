@@ -6,4 +6,4 @@ import pytest
 @pytest.fixture(scope="session")
 def native():
     """The Rust extension, or skip: tests that need it cannot run before `maturin develop`."""
-    return pytest.importorskip("foresight._core", reason="drift._core not built (maturin develop)")
+    return pytest.importorskip("aheadly._core", reason="aheadly._core not built (maturin develop)")

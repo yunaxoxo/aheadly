@@ -1,8 +1,8 @@
-"""The ``foresight`` command. Finished plumbing.
+"""The ``aheadly`` command. Finished plumbing.
 
 Standard output: in ``proxy`` mode, MCP protocol bytes only; otherwise data
 (JSON). Messages go to standard error. Exit codes: ``proxy`` exits with the
-server's own code; otherwise 0 success, 1 a foresight error (including an
+server's own code; otherwise 0 success, 1 a aheadly error (including an
 unbuilt stub or a bad policy), 2 usage.
 """
 
@@ -16,18 +16,18 @@ import os
 import sys
 from pathlib import Path
 
-from foresight import anonymize, canon, replay, server
-from foresight.errors import ForesightError, stub_name
-from foresight.policy import Policy
-from foresight.proxy import Proxy
-from foresight.telemetry import Telemetry
+from aheadly import anonymize, canon, replay, server
+from aheadly.errors import AheadlyError, stub_name
+from aheadly.policy import Policy
+from aheadly.proxy import Proxy
+from aheadly.telemetry import Telemetry
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="foresight", description="Speculative MCP proxy.")
+    p = argparse.ArgumentParser(prog="aheadly", description="Speculative MCP proxy.")
     sub = p.add_subparsers(dest="command", required=True)
 
-    sp = sub.add_parser("proxy", help="run an MCP server behind foresight (stdio)")
+    sp = sub.add_parser("proxy", help="run an MCP server behind aheadly (stdio)")
     sp.add_argument("--policy", type=Path, help="TOML allowlist; none means pass-through")
     sp.add_argument("--trace", type=Path, help="append telemetry events (JSON lines) here")
     sp.add_argument(
@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("trace", type=Path)
     sp.add_argument("out", type=Path)
     sp.add_argument(
-        "--salt-env", default="FORESIGHT_SALT", help="environment variable holding the salt"
+        "--salt-env", default="AHEADLY_SALT", help="environment variable holding the salt"
     )
 
     sp = sub.add_parser("key", help="print the canonical key of a tool call")
@@ -68,7 +68,7 @@ def run(args: argparse.Namespace) -> int:
         case "proxy":
             command = args.server[1:] if args.server[:1] == ["--"] else args.server
             if not command:
-                raise ForesightError("give the server command after --")
+                raise AheadlyError("give the server command after --")
             proxy = Proxy(
                 command,
                 Policy.load(args.policy),
@@ -85,16 +85,16 @@ def run(args: argparse.Namespace) -> int:
         case "anonymize":
             salt = os.environ.get(args.salt_env, "").encode()
             if not 16 <= len(salt) <= 64:
-                raise ForesightError(f"set {args.salt_env} to a private salt of 16 to 64 bytes")
+                raise AheadlyError(f"set {args.salt_env} to a private salt of 16 to 64 bytes")
             if args.out.resolve() == args.trace.resolve():
-                raise ForesightError("write to a different file; the original is left untouched")
+                raise AheadlyError("write to a different file; the original is left untouched")
             count = anonymize.anonymize(args.trace, args.out, salt)
-            print(f"foresight: {count} events written to {args.out}", file=sys.stderr)
+            print(f"aheadly: {count} events written to {args.out}", file=sys.stderr)
         case "key":
             try:
                 arguments = json.loads(args.arguments)
             except json.JSONDecodeError as exc:
-                raise ForesightError(f"arguments are not JSON: {exc}") from exc
+                raise AheadlyError(f"arguments are not JSON: {exc}") from exc
             print(canon.canonical_key(args.tool, arguments))
     return 0
 
@@ -103,12 +103,12 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return run(args)
-    except ForesightError as exc:
-        print(f"foresight: {exc}", file=sys.stderr)
+    except AheadlyError as exc:
+        print(f"aheadly: {exc}", file=sys.stderr)
         return 1
     except BaseException as exc:
         stub = stub_name(exc)
         if stub is None:
             raise
-        print(f"foresight: not built yet: {stub}", file=sys.stderr)
+        print(f"aheadly: not built yet: {stub}", file=sys.stderr)
         return 1

@@ -1,4 +1,4 @@
-"""The history-indexed target predictor (foresight_core/src/predictor.rs)."""
+"""The history-indexed target predictor (aheadly_core/src/predictor.rs)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-// Mirrors foresight/telemetry.py and foresight/server.py.
+// Mirrors aheadly/telemetry.py and aheadly/server.py.
 
 export type EventType =
   | "call" | "hit" | "wait_hit" | "miss" | "speculate" | "wasted" | "cancel" | "epoch" | "width" | "passthrough";

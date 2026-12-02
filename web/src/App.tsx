@@ -64,20 +64,20 @@ export function App() {
   return (
     <main className="shell">
       <header className="top">
-        <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />foresight <span>cockpit</span></h1>
+        <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />aheadly <span>cockpit</span></h1>
         <p className="clock num" aria-label={`Session length ${clock(events.at(-1)?.t ?? 0)}`}>
           <span>session</span>{clock(events.at(-1)?.t ?? 0)}
         </p>
         <p className="source" role="status">
           {s.source === "sample" ? (
-            <>Sample data · run <code>foresight cockpit session.jsonl</code> for yours</>
+            <>Sample data · run <code>aheadly cockpit session.jsonl</code> for yours</>
           ) : (
             `Live · ${s.trace}${paused ? " · paused" : ""}`
           )}
         </p>
       </header>
       <p className="lede">
-        foresight sits between an AI agent and its tools. While the agent thinks, it runs the read-only call the agent
+        aheadly sits between an AI agent and its tools. While the agent thinks, it runs the read-only call the agent
         will probably make next, so the answer is ready when asked. A write throws every guess away.
       </p>
       {s.passthrough && <p className="notice">Passing traffic through unchanged: {s.passthrough}</p>}

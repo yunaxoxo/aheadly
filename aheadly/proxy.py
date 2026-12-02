@@ -1,6 +1,6 @@
 """The transparent stdio MCP proxy. Finished plumbing.
 
-    client ⇄ (stdin/stdout of foresight) ⇄ proxy ⇄ (stdin/stdout of the child) ⇄ MCP server
+    client ⇄ (stdin/stdout of aheadly) ⇄ proxy ⇄ (stdin/stdout of the child) ⇄ MCP server
 
 MCP's stdio transport is newline-delimited JSON-RPC. The proxy relays every
 line unchanged except:
@@ -8,7 +8,7 @@ line unchanged except:
 * a client ``tools/call`` request goes through the accelerator, which may
   answer it from a speculation instead of forwarding it;
 * a server response to one of the proxy's own speculative requests (ids
-  ``"foresight-<n>"``) goes to the accelerator and never reaches the client.
+  ``"aheadly-<n>"``) goes to the accelerator and never reaches the client.
 
 The proxy writes protocol bytes, and only protocol bytes, to standard output;
 everything else goes to standard error or the telemetry file. It speculates
@@ -25,21 +25,21 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from foresight.accelerator import Accelerator
-from foresight.breaker import WidthController
-from foresight.errors import FenceError, ForesightError, stub_name
-from foresight.policy import Policy, suggestions
-from foresight.table import SpeculationTable
-from foresight.telemetry import Telemetry
+from aheadly.accelerator import Accelerator
+from aheadly.breaker import WidthController
+from aheadly.errors import AheadlyError, FenceError, stub_name
+from aheadly.policy import Policy, suggestions
+from aheadly.table import SpeculationTable
+from aheadly.telemetry import Telemetry
 
 LINE_LIMIT = 32 * 1024 * 1024  # largest single JSON-RPC message accepted
-SPEC_PREFIX = "foresight-"
+SPEC_PREFIX = "aheadly-"
 
 AcceleratorFactory = Callable[["Proxy"], Accelerator]
 
 
 def default_accelerator(proxy: Proxy) -> Accelerator:
-    from foresight import _core
+    from aheadly import _core
 
     return Accelerator(
         proxy,
@@ -60,7 +60,7 @@ def _parse(line: bytes) -> dict[str, Any] | None:
 
 
 def log(message: str) -> None:
-    print(f"foresight: {message}", file=sys.stderr, flush=True)
+    print(f"aheadly: {message}", file=sys.stderr, flush=True)
 
 
 class Proxy:
@@ -95,7 +95,7 @@ class Proxy:
         if not self.policy.is_speculable(tool):
             raise FenceError(tool)
         if not self.ready:
-            raise ForesightError("cannot speculate before the session is initialized")
+            raise AheadlyError("cannot speculate before the session is initialized")
         request_id = f"{SPEC_PREFIX}{next(self._ids)}"
         self._spec_ids.add(request_id)
         message = {

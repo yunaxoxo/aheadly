@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from foresight.anonymize import anonymize
-from foresight.replay import load_calls
+from aheadly.anonymize import anonymize
+from aheadly.replay import load_calls
 
 SESSION = Path(__file__).parent.parent / "traces" / "agent-session.jsonl"
 SALT = b"0123456789abcdef-test-salt"

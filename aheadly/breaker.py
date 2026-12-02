@@ -27,7 +27,7 @@ class WidthController:
 
     def record(self, outcome: Outcome, cost_ms: float = 0.0) -> None:
         """Account for one outcome. ``cost_ms`` is the server time a wasted speculation consumed."""
-        raise NotImplementedError("foresight/breaker.py: record")
+        raise NotImplementedError("aheadly/breaker.py: record")
 
     def width(self) -> int:
         """The current ``K``.
@@ -40,4 +40,4 @@ class WidthController:
         Hints: is the signal precision (hits / speculations), waste per call, or
         both? What stops ``K`` from oscillating every call (hysteresis)?
         """
-        raise NotImplementedError("foresight/breaker.py: width")
+        raise NotImplementedError("aheadly/breaker.py: width")

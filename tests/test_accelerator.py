@@ -1,4 +1,4 @@
-"""The accelerator (foresight/accelerator.py), against fakes for everything around it."""
+"""The accelerator (aheadly/accelerator.py), against fakes for everything around it."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from foresight.accelerator import Accelerator
-from foresight.breaker import WidthController
-from foresight.errors import FenceError
-from foresight.policy import Policy
-from foresight.table import SpeculationTable
-from foresight.telemetry import Telemetry
+from aheadly.accelerator import Accelerator
+from aheadly.breaker import WidthController
+from aheadly.errors import FenceError
+from aheadly.policy import Policy
+from aheadly.table import SpeculationTable
+from aheadly.telemetry import Telemetry
 from tests.helpers import call_or_skip
 
 POLICY = Policy(frozenset({"read_file", "search_code"}), max_width=2)
@@ -27,7 +27,7 @@ class FakeProxy:
         if not POLICY.is_speculable(tool):
             raise FenceError(tool)
         self.sent.append((tool, arguments))
-        return f"foresight-{len(self.sent) - 1}"
+        return f"aheadly-{len(self.sent) - 1}"
 
     def cancel(self, request_id: str, reason: str) -> None:
         self.cancelled.append(request_id)
@@ -68,7 +68,7 @@ def test_a_predicted_read_is_answered_from_the_table_with_the_clients_id() -> No
         await accel.after_tool_call(first)
         assert proxy.sent == [("read_file", {"path": "a"})]
         accel.on_speculative_response(
-            "foresight-0", {"jsonrpc": "2.0", "id": "foresight-0", "result": {"x": 1}}
+            "aheadly-0", {"jsonrpc": "2.0", "id": "aheadly-0", "result": {"x": 1}}
         )
         return await accel.on_tool_call(call(2, "read_file", path="a"))
 
@@ -84,13 +84,13 @@ def test_a_write_advances_the_epoch_and_cancels_in_flight_reads() -> None:
         await accel.after_tool_call(first)
         assert await accel.on_tool_call(call(2, "edit_file", path="a")) is None
         accel.on_speculative_response(
-            "foresight-0", {"jsonrpc": "2.0", "id": "foresight-0", "result": {"stale": True}}
+            "aheadly-0", {"jsonrpc": "2.0", "id": "aheadly-0", "result": {"stale": True}}
         )
         assert await accel.on_tool_call(call(3, "read_file", path="a")) is None
         return proxy
 
     proxy = call_or_skip(asyncio.run, scenario())
-    assert proxy.cancelled == ["foresight-0"]
+    assert proxy.cancelled == ["aheadly-0"]
 
 
 def test_writes_are_never_speculated() -> None:

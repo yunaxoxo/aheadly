@@ -6,7 +6,7 @@ policy, telemetry, and a handle to send speculative requests.
 
 While any hook raises ``NotImplementedError``, the proxy disables
 acceleration for the session and passes every message through unchanged, so
-foresight is safe to run from day one.
+aheadly is safe to run from day one.
 
 Acceptance tests: ``tests/test_accelerator.py``.
 """
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from foresight.breaker import WidthController
-from foresight.policy import Policy
-from foresight.table import Response, SpeculationTable
-from foresight.telemetry import Telemetry
+from aheadly.breaker import WidthController
+from aheadly.policy import Policy
+from aheadly.table import Response, SpeculationTable
+from aheadly.telemetry import Telemetry
 
 Request = dict[str, Any]
 """A JSON-RPC ``tools/call`` request from the client: ``params.name``, ``params.arguments``."""
@@ -30,7 +30,7 @@ class ProxyHandle(Protocol):
     def speculate(self, tool: str, arguments: dict[str, Any]) -> str:
         """Send a speculative ``tools/call`` to the server; returns its request id.
 
-        Raises :class:`~foresight.errors.FenceError` for a tool not on the
+        Raises :class:`~aheadly.errors.FenceError` for a tool not on the
         allowlist, whatever the caller believes: the fence is enforced here too.
         """
         ...
@@ -79,7 +79,7 @@ class Accelerator:
           epoch *before* returning ``None``, and cancel what was in flight.
         * Emit ``hit``, ``wait_hit`` or ``miss`` telemetry.
         """
-        raise NotImplementedError("foresight/accelerator.py: on_tool_call")
+        raise NotImplementedError("aheadly/accelerator.py: on_tool_call")
 
     async def after_tool_call(self, request: Request) -> None:
         """Learn from the call and launch the next speculations.
@@ -89,8 +89,8 @@ class Accelerator:
         speculate each one that is on the allowlist and that
         ``table.reserve`` accepts. Emit ``speculate`` telemetry.
         """
-        raise NotImplementedError("foresight/accelerator.py: after_tool_call")
+        raise NotImplementedError("aheadly/accelerator.py: after_tool_call")
 
     def on_speculative_response(self, request_id: str, response: Response) -> None:
         """A speculative request finished. Store it (``table.fulfil``) or count it as waste."""
-        raise NotImplementedError("foresight/accelerator.py: on_speculative_response")
+        raise NotImplementedError("aheadly/accelerator.py: on_speculative_response")

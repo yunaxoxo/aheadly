@@ -43,7 +43,7 @@ class SpeculationTable:
     @property
     def epoch(self) -> int:
         """The current write epoch, starting at 0."""
-        raise NotImplementedError("foresight/table.py: epoch")
+        raise NotImplementedError("aheadly/table.py: epoch")
 
     def reserve(self, key: str) -> bool:
         """Claim the right to launch a speculation for ``key`` in the current epoch.
@@ -52,7 +52,7 @@ class SpeculationTable:
         done in the current epoch: one worker per key (single flight). Returns
         ``False`` too when the table is full of in-flight entries.
         """
-        raise NotImplementedError("foresight/table.py: reserve")
+        raise NotImplementedError("aheadly/table.py: reserve")
 
     def fulfil(self, key: str, epoch: int, response: Response) -> bool:
         """Store the result of a speculation launched in ``epoch``.
@@ -61,14 +61,14 @@ class SpeculationTable:
         epoch: the result may be stale. Wakes anyone waiting on the key either way
         (with the response if stored, else ``None``).
         """
-        raise NotImplementedError("foresight/table.py: fulfil")
+        raise NotImplementedError("aheadly/table.py: fulfil")
 
     def claim(self, key: str) -> Claim:
         """The client asked for ``key``: a stored result, an in-flight one, or nothing.
 
         A ``hit`` consumes the entry (a result is served at most once).
         """
-        raise NotImplementedError("foresight/table.py: claim")
+        raise NotImplementedError("aheadly/table.py: claim")
 
     def advance_epoch(self) -> list[str]:
         """A mutating call is about to be committed: drop everything.
@@ -79,4 +79,4 @@ class SpeculationTable:
         Hint: why must this run *before* the mutating call is forwarded, not
         after its response arrives? Draw the interleaving that goes wrong.
         """
-        raise NotImplementedError("foresight/table.py: advance_epoch")
+        raise NotImplementedError("aheadly/table.py: advance_epoch")

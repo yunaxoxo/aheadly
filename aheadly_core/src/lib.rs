@@ -1,6 +1,6 @@
-//! # foresight_core: the native half of foresight
+//! # aheadly_core: the native half of aheadly
 //!
-//! Python imports this crate as `foresight._core`.
+//! Python imports this crate as `aheadly._core`.
 //!
 //! | File           | Status                                         |
 //! |----------------|------------------------------------------------|
@@ -9,7 +9,7 @@
 //!
 //! Only this file touches Python; `predictor.rs` is plain Rust.
 //!
-//! ## Python-visible API (mirrored in `foresight/_core.pyi`)
+//! ## Python-visible API (mirrored in `aheadly/_core.pyi`)
 //!
 //! ```python
 //! p = Predictor(history_lengths=[0, 1, 2, 4], table_bits=10, tag_bits=12, max_confidence=7)
@@ -26,7 +26,7 @@ pub mod predictor;
 use predictor::{Config, Target};
 
 /// The predictor, owned by one proxy session. Not shared across threads.
-#[pyclass(module = "foresight._core", name = "Predictor", unsendable)]
+#[pyclass(module = "aheadly._core", name = "Predictor", unsendable)]
 pub struct PyPredictor {
     inner: predictor::Predictor,
 }

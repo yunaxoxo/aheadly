@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from foresight.server import public, summarize
+from aheadly.server import public, summarize
 
 SAMPLE = Path(__file__).parent.parent / "web" / "src" / "sample.json"
 

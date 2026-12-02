@@ -1,6 +1,6 @@
 """The cockpit's local JSON API and static page. Standard library only. Finished.
 
-Reads one telemetry file (``foresight proxy --trace FILE``) and summarizes it;
+Reads one telemetry file (``aheadly proxy --trace FILE``) and summarizes it;
 the page polls while a session runs. GET-only, loopback ``Host`` names only on
 a loopback bind, no request logging. Tool arguments are never served, even if
 the file recorded them.
@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from foresight import __version__
-from foresight.telemetry import read_events
+from aheadly import __version__
+from aheadly.telemetry import read_events
 
 STATIC = Path(__file__).parent / "ui" / "static"
 LOOPBACK = {"127.0.0.1", "localhost", "[::1]"}
@@ -68,7 +68,7 @@ def make_handler(trace: Path, port: int, loopback_only: bool) -> type[BaseHTTPRe
     allowed = {f"{h}:{port}" for h in LOOPBACK} | LOOPBACK
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = f"foresight/{__version__}"
+        server_version = f"aheadly/{__version__}"
 
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002
             pass
@@ -127,6 +127,6 @@ def make_handler(trace: Path, port: int, loopback_only: bool) -> type[BaseHTTPRe
 def serve(trace: Path, host: str = "127.0.0.1", port: int = 8767) -> None:
     loopback_only = host in {"127.0.0.1", "localhost", "::1"}
     httpd = ThreadingHTTPServer((host, port), make_handler(trace, port, loopback_only))
-    print(f"foresight cockpit on http://127.0.0.1:{port}  (Ctrl+C to stop)", file=sys.stderr)
+    print(f"aheadly cockpit on http://127.0.0.1:{port}  (Ctrl+C to stop)", file=sys.stderr)
     with contextlib.suppress(KeyboardInterrupt):
         httpd.serve_forever()

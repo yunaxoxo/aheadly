@@ -1,15 +1,15 @@
-# foresight
+# aheadly
 
 **A transparent MCP proxy that runs the read-only tool call an agent is likely to make next, before it asks.**
 
-foresight sits between an MCP client (Claude Code, Cursor, any agent) and an MCP server over stdio. After each tool
+aheadly sits between an MCP client (Claude Code, Cursor, any agent) and an MCP server over stdio. After each tool
 call it predicts the next one from the recent history of calls, the way a CPU predicts where an indirect branch will
 jump, and runs the most likely candidates on the server in the background. If the agent then asks for one of them,
 the answer is already there. Only tools on an allowlist you write are ever run early, and any other call (anything
 that may write) discards everything in flight before it is forwarded, so a stale read is never served.
 
 ```
-client ──stdio──▶ foresight proxy ──stdio──▶ MCP server
+client ──stdio──▶ aheadly proxy ──stdio──▶ MCP server
                     │  tools/call?  ─▶ speculation table: ready → answer now (0 ms)
                     │                                    running → wait for it
                     │                                    absent → forward
@@ -27,12 +27,12 @@ and the replay harness.
 | Part | State |
 |---|---|
 | Stdio proxy, policy, telemetry, cockpit, CLI, tests, CI | complete |
-| History-indexed target predictor (`foresight_core/src/predictor.rs`) | in progress |
-| Canonical call keys (`foresight/canon.py`) | in progress |
-| Speculation table with write epochs (`foresight/table.py`) | in progress |
-| Adaptive width controller (`foresight/breaker.py`) | in progress |
-| Accelerator decisions (`foresight/accelerator.py`) | in progress |
-| Offline replay benchmark (`foresight/replay.py`) | in progress |
+| History-indexed target predictor (`aheadly_core/src/predictor.rs`) | in progress |
+| Canonical call keys (`aheadly/canon.py`) | in progress |
+| Speculation table with write epochs (`aheadly/table.py`) | in progress |
+| Adaptive width controller (`aheadly/breaker.py`) | in progress |
+| Accelerator decisions (`aheadly/accelerator.py`) | in progress |
+| Offline replay benchmark (`aheadly/replay.py`) | in progress |
 | Streamable HTTP transport, coverage hits, memory across sessions | planned |
 | Streaming hints from the model's token stream | planned |
 
@@ -59,56 +59,56 @@ After editing Rust: `maturin develop --release`. The scaffold is healthy when th
 ```bash
 cargo clippy --all-targets -- -D warnings && cargo test
 ruff check . && pytest -ra
-(cd web && npm ci && npm run build) # strict TypeScript, then the cockpit into foresight/ui/static
+(cd web && npm ci && npm run build) # strict TypeScript, then the cockpit into aheadly/ui/static
 ```
 
-Put foresight in front of a server in your MCP client's configuration:
+Put aheadly in front of a server in your MCP client's configuration:
 
 ```json
 { "mcpServers": { "files": {
-    "command": "foresight",
+    "command": "aheadly",
     "args": ["proxy", "--policy", "policy.toml", "--trace", "session.jsonl", "--", "npx", "-y", "@modelcontextprotocol/server-filesystem", "."]
 } } }
 ```
 
-Then watch it: `foresight cockpit session.jsonl` (http://127.0.0.1:8767). `policy.example.toml` is a starting policy.
+Then watch it: `aheadly cockpit session.jsonl` (http://127.0.0.1:8767). `policy.example.toml` is a starting policy.
 
 ## Command line
 
-In `proxy` mode standard output carries MCP protocol bytes only, and foresight exits with the server's own exit code.
-Otherwise standard output carries data (JSON) and the exit codes are `0` success, `1` a foresight error (a bad policy,
+In `proxy` mode standard output carries MCP protocol bytes only, and aheadly exits with the server's own exit code.
+Otherwise standard output carries data (JSON) and the exit codes are `0` success, `1` a aheadly error (a bad policy,
 an unbuilt piece), `2` usage. Messages always go to standard error.
 
 | Command | Does |
 |---|---|
-| `foresight proxy [--policy P] [--trace T] [--record-arguments] -- CMD ...` | run an MCP server behind foresight |
-| `foresight cockpit TRACE [--port 8767]` | serve the cockpit for a telemetry file |
-| `foresight replay TRACE [--policy P]` | simulate acceleration over a recorded session; JSON report |
-| `foresight anonymize TRACE OUT` | hash every argument string (keyed by `FORESIGHT_SALT`) so a session can be shared |
-| `foresight key TOOL [ARGS_JSON]` | print a call's canonical key |
+| `aheadly proxy [--policy P] [--trace T] [--record-arguments] -- CMD ...` | run an MCP server behind aheadly |
+| `aheadly cockpit TRACE [--port 8767]` | serve the cockpit for a telemetry file |
+| `aheadly replay TRACE [--policy P]` | simulate acceleration over a recorded session; JSON report |
+| `aheadly anonymize TRACE OUT` | hash every argument string (keyed by `AHEADLY_SALT`) so a session can be shared |
+| `aheadly key TOOL [ARGS_JSON]` | print a call's canonical key |
 
 `--record-arguments` adds each call's arguments to the trace so it can be replayed. Arguments can contain file paths
 and contents; the cockpit never serves them.
 
 ```bash
-foresight replay traces/agent-session.jsonl --policy policy.example.toml | jq '{hits, misses, saved_ms}'
+aheadly replay traces/agent-session.jsonl --policy policy.example.toml | jq '{hits, misses, saved_ms}'
 ```
 
 ## Layout
 
 | Path | Holds |
 |---|---|
-| `foresight_core/` | The PyO3 crate, imported as `foresight._core`: `lib.rs` (the finished boundary), `predictor.rs`. |
-| `foresight/` | `proxy.py` (stdio relay), `policy.py`, `telemetry.py`, `canon.py`, `table.py`, `breaker.py`, `accelerator.py`, `replay.py`, `server.py`, `cli.py`. |
-| `foresight/ui/static/` | The built cockpit. |
+| `aheadly_core/` | The PyO3 crate, imported as `aheadly._core`: `lib.rs` (the finished boundary), `predictor.rs`. |
+| `aheadly/` | `proxy.py` (stdio relay), `policy.py`, `telemetry.py`, `canon.py`, `table.py`, `breaker.py`, `accelerator.py`, `replay.py`, `server.py`, `cli.py`. |
+| `aheadly/ui/static/` | The built cockpit. |
 | `web/` | The cockpit source: React and TypeScript. `src/sample.json` is an illustrative session. |
 | `traces/agent-session.jsonl` | A synthetic recorded session (73 calls of a coding agent) for replay and tests. |
 | `tests/` | Contract tests, and `fake_server.py`, a minimal MCP server. A test whose code is not written yet skips itself. |
 
 ## Sharing a session
 
-Recorded arguments can contain file paths and contents. `foresight anonymize` rewrites every string inside them as a
-keyed hash (`FORESIGHT_SALT`, 16 to 64 bytes, kept private): which calls were identical survives, so replay gives the
+Recorded arguments can contain file paths and contents. `aheadly anonymize` rewrites every string inside them as a
+keyed hash (`AHEADLY_SALT`, 16 to 64 bytes, kept private): which calls were identical survives, so replay gives the
 same result, and nothing readable does.
 
 ## Cockpit

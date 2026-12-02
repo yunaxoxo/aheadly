@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from foresight.policy import Policy
-from foresight.telemetry import read_events
+from aheadly.policy import Policy
+from aheadly.telemetry import read_events
 
 
 @dataclass(frozen=True)
@@ -73,9 +73,9 @@ def replay(calls: list[RecordedCall], policy: Policy) -> ReplayReport:
       0); one still running is a ``wait_hit`` (the remaining time); a call never
       speculated is a ``miss`` (its recorded latency).
     * A non-allowlisted call advances the epoch exactly as the live proxy does.
-    * Percentiles use the same definition as everywhere in foresight (state it).
+    * Percentiles use the same definition as everywhere in aheadly (state it).
 
     Contract: deterministic; ``hits + wait_hits + misses + writes == calls``; with an empty
     allowlist, accelerated latencies equal baseline ones and nothing is wasted.
     """
-    raise NotImplementedError("foresight/replay.py: replay")
+    raise NotImplementedError("aheadly/replay.py: replay")

@@ -1,11 +1,11 @@
-"""Replay (foresight/replay.py) over the bundled synthetic session."""
+"""Replay (aheadly/replay.py) over the bundled synthetic session."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from foresight.policy import Policy
-from foresight.replay import load_calls, replay
+from aheadly.policy import Policy
+from aheadly.replay import load_calls, replay
 from tests.helpers import call_or_skip
 
 SESSION = Path(__file__).parent.parent / "traces" / "agent-session.jsonl"

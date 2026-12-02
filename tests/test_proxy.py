@@ -48,7 +48,7 @@ def test_pass_through_is_transparent(tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "foresight",
+            "aheadly",
             "proxy",
             "--policy",
             str(policy),
@@ -67,7 +67,7 @@ def test_pass_through_is_transparent(tmp_path: Path) -> None:
 
 
 def test_stdout_is_protocol_only_and_hints_go_to_stderr(tmp_path: Path) -> None:
-    proxied = run([sys.executable, "-m", "foresight", "proxy", "--", *FAKE])
+    proxied = run([sys.executable, "-m", "aheadly", "proxy", "--", *FAKE])
     for line in proxied.stdout.splitlines():
         assert json.loads(line)["jsonrpc"] == "2.0"
     assert "empty allowlist" in proxied.stderr
@@ -76,9 +76,7 @@ def test_stdout_is_protocol_only_and_hints_go_to_stderr(tmp_path: Path) -> None:
 def test_readonly_hints_are_suggestions_only(tmp_path: Path) -> None:
     policy = tmp_path / "policy.toml"
     policy.write_text('[speculate]\nallow = ["read_file"]\n')
-    proxied = run(
-        [sys.executable, "-m", "foresight", "proxy", "--policy", str(policy), "--", *FAKE]
-    )
+    proxied = run([sys.executable, "-m", "aheadly", "proxy", "--policy", str(policy), "--", *FAKE])
     assert "list_directory, search_code" in proxied.stderr
 
 
@@ -88,7 +86,7 @@ def test_record_arguments(tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "foresight",
+            "aheadly",
             "proxy",
             "--trace",
             str(trace),
@@ -102,7 +100,5 @@ def test_record_arguments(tmp_path: Path) -> None:
 
 
 def test_missing_server_command_is_exit_1() -> None:
-    out = subprocess.run(
-        [sys.executable, "-m", "foresight", "proxy"], capture_output=True, text=True
-    )
+    out = subprocess.run([sys.executable, "-m", "aheadly", "proxy"], capture_output=True, text=True)
     assert out.returncode == 1 and "server command" in out.stderr

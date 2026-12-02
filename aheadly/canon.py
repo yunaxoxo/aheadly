@@ -34,7 +34,7 @@ def canonical_key(tool: str, arguments: Mapping[str, JsonValue] | None) -> str:
     join the tool name and the arguments so a name containing your separator
     cannot forge a collision?
     """
-    raise NotImplementedError("foresight/canon.py: canonical_key")
+    raise NotImplementedError("aheadly/canon.py: canonical_key")
 
 
 def target_id(key: str) -> int:

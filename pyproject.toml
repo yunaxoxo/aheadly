@@ -1,10 +1,10 @@
 [build-system]
-# maturin compiles foresight_core/ into foresight/_core.*.so
+# maturin compiles aheadly_core/ into aheadly/_core.*.so
 requires = ["maturin>=1.9.4,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "foresight"
+name = "aheadly"
 description = "A transparent MCP proxy that speculatively runs the read-only tool call an agent is likely to make next"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,11 +24,11 @@ dependencies = []
 dev = ["maturin>=1.9.4,<2.0", "pytest>=8.0", "hypothesis>=6.100", "ruff>=0.6"]
 
 [project.scripts]
-foresight = "foresight.cli:main"
+aheadly = "aheadly.cli:main"
 
 [tool.maturin]
-manifest-path = "foresight_core/Cargo.toml"
-module-name = "foresight._core"
+manifest-path = "aheadly_core/Cargo.toml"
+module-name = "aheadly._core"
 python-source = "."
 
 [tool.pytest.ini_options]

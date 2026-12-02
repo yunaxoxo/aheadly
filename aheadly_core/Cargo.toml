@@ -1,12 +1,12 @@
 [package]
-name = "foresight_core"
+name = "aheadly_core"
 version = "0.1.0"
 edition = "2024"
-description = "History-indexed target predictor for foresight"
+description = "History-indexed target predictor for aheadly"
 publish = false
 
 [lib]
-# Imported from Python as `foresight._core`.
+# Imported from Python as `aheadly._core`.
 name = "_core"
 crate-type = ["cdylib", "rlib"]
 

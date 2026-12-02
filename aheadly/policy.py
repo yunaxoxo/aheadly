@@ -18,7 +18,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from foresight.errors import PolicyError
+from aheadly.errors import PolicyError
 
 MAX_WIDTH_LIMIT = 3
 
@@ -37,7 +37,7 @@ class Policy:
 
     @classmethod
     def load(cls, path: Path | None) -> Policy:
-        """No file means an empty allowlist: foresight then only passes traffic through."""
+        """No file means an empty allowlist: aheadly then only passes traffic through."""
         if path is None:
             return cls()
         try:

@@ -1,20 +1,20 @@
-"""Errors foresight explains instead of crashing on."""
+"""Errors aheadly explains instead of crashing on."""
 
 from __future__ import annotations
 
 
-class ForesightError(Exception):
+class AheadlyError(Exception):
     """Base class. The CLI prints the message and exits 1."""
 
 
-class FenceError(ForesightError):
+class FenceError(AheadlyError):
     """An attempt to speculate a tool that is not on the allowlist. Always a bug in the caller."""
 
     def __init__(self, tool: str) -> None:
         super().__init__(f"refused to speculate {tool!r}: not on the allowlist")
 
 
-class PolicyError(ForesightError):
+class PolicyError(AheadlyError):
     pass
 
 

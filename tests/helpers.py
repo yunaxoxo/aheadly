@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from foresight.errors import stub_name
+from aheadly.errors import stub_name
 
 
 def call_or_skip(fn, *args, **kwargs):

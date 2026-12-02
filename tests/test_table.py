@@ -1,13 +1,13 @@
-"""The speculation table (foresight/table.py)."""
+"""The speculation table (aheadly/table.py)."""
 
 from __future__ import annotations
 
 import asyncio
 
-from foresight.table import SpeculationTable
+from aheadly.table import SpeculationTable
 from tests.helpers import call_or_skip
 
-R = {"jsonrpc": "2.0", "id": "foresight-0", "result": {"content": []}}
+R = {"jsonrpc": "2.0", "id": "aheadly-0", "result": {"content": []}}
 
 
 def test_single_flight() -> None:

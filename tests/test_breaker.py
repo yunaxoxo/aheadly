@@ -1,8 +1,8 @@
-"""The width controller (foresight/breaker.py)."""
+"""The width controller (aheadly/breaker.py)."""
 
 from __future__ import annotations
 
-from foresight.breaker import WidthController
+from aheadly.breaker import WidthController
 from tests.helpers import call_or_skip
 
 
