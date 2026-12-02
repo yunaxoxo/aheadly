@@ -113,8 +113,9 @@ same result, and nothing readable does.
 
 ## Cockpit
 
-Six numbers (calls, answered early, time saved, speculated and unused, writes, current width), the width over the
-session with writes marked, per-tool counts, and every event in words, newest first. It polls a running session
+Two headline figures (time saved, calls answered early), then four counts (calls, speculated and unused, writes,
+current width); the width over the session with writes marked; per-tool counts; and every event in words, newest
+first, with a dot whose colour the legend explains. It polls a running session
 every second. With no server it shows a bundled, illustrative session and says so.
 
 ## Author & License

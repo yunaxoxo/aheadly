@@ -28,7 +28,8 @@ h1 span { color: var(--muted); font-weight: 400; }
 h2 { margin: 0 0 10px; font-size: 0.8125rem; font-weight: 600; color: var(--meta); }
 h2 + table, figure + h2 { margin-top: 20px; }
 .source { margin: 0; color: var(--meta); font-size: 0.875rem; }
-.notice { margin: 0; padding: 10px 14px; border-left: 3px solid var(--waste); background: var(--panel); }
+.notice { margin: 0; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+.notice::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 3px; margin-right: 8px; vertical-align: 1px; background: var(--waste); }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; margin: 0;
   background: var(--rule); border: 1px solid var(--rule); }
@@ -66,3 +67,13 @@ td.num { text-align: right; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 thead th:not(:first-child) { text-align: right; }
 .mark { display: inline-block; width: 22px; height: 22px; margin-right: 10px; vertical-align: -4px; border-radius: 5px; }
+
+/* Hero pair: the two figures that answer "did it help" */
+.stats div[data-hero] .num { font-size: 2.25rem; }
+@media (min-width: 900px) { .stats { grid-template-columns: 1.4fr 1.4fr repeat(4, 1fr); } }
+.count { color: var(--muted); font-weight: 400; margin-left: 8px; font-family: var(--mono); font-size: 0.75rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -4px 0 8px; font-size: 0.8125rem; color: var(--meta); }
+.legend .key::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: 1px; background: var(--muted); }
+.legend .key[data-k="gain"]::before { background: var(--gain); }
+.legend .key[data-k="waste"]::before { background: var(--waste); }
+code { font-family: var(--mono); font-size: 0.75rem; overflow-wrap: anywhere; }

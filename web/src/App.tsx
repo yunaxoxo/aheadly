@@ -41,7 +41,11 @@ export function App() {
       <header className="top">
         <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />foresight <span>cockpit</span></h1>
         <p className="source" role="status">
-          {s.source === "sample" ? "Sample data · no cockpit server running" : `Live · ${s.trace}`}
+          {s.source === "sample" ? (
+            <>Sample data · run <code>foresight cockpit session.jsonl</code> for yours</>
+          ) : (
+            `Live · ${s.trace}`
+          )}
         </p>
       </header>
       {s.passthrough && <p className="notice">Passing traffic through unchanged: {s.passthrough}</p>}
@@ -68,7 +72,14 @@ export function App() {
           </table>
         </section>
         <section aria-labelledby="e-h">
-          <h2 id="e-h">Events</h2>
+          <h2 id="e-h">
+            Events <span className="count">newest {Math.min(200, events.length)} of {events.length}</span>
+          </h2>
+          <p className="legend">
+            <span className="key" data-k="gain">answered early</span>
+            <span className="key" data-k="waste">unused, cancelled or a write</span>
+            <span className="key" data-k="other">everything else</span>
+          </p>
           <EventLog events={events} />
         </section>
       </div>
