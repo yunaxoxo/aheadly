@@ -113,9 +113,10 @@ same result, and nothing readable does.
 
 ## Cockpit
 
-Two headline figures (time saved, calls answered early), then four counts (calls, speculated and unused, writes,
-current width); the width over the session with writes marked; per-tool counts; and every event in words, newest
-first, with a dot whose colour the legend explains. It polls a running session
+Four figures: time saved and time spent on unused guesses side by side at the same size, then calls answered early
+and writes; the session as a timeline, one lane each for answered early, asked the server, speculated and the
+guesses in parallel (the width K), with every write drawn through all lanes; per-tool counts; and every event in words, newest first, filtered by
+kind, with a dot whose colour the legend explains and a pause for live sessions. It polls a running session
 every second. With no server it shows a bundled, illustrative session and says so.
 
 ## Author & License

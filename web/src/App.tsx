@@ -2,13 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { poll, type Snapshot } from "./api";
 import { EventLog } from "./components/EventLog";
 import { Stats } from "./components/Stats";
-import { WidthChart } from "./components/WidthChart";
+import { Timeline } from "./components/Timeline";
+import type { TelemetryEvent } from "./types";
 
 const EVERY_MS = 1000;
+
+/** Event types grouped the way a reader filters them. */
+const GROUPS: [string, TelemetryEvent["type"][]][] = [
+  ["All", []],
+  ["Answered early", ["hit", "wait_hit"]],
+  ["Waste and writes", ["wasted", "cancel", "epoch"]],
+  ["Server calls", ["call", "miss"]],
+  ["Speculation", ["speculate", "width", "passthrough"]],
+];
 
 export function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [group, setGroup] = useState(0);
+  const [paused, setPaused] = useState<Snapshot | null>(null);
   const cursor = useRef(0);
 
   useEffect(() => {
@@ -32,9 +44,21 @@ export function App() {
     };
   }, []);
 
-  if (error) return <main className="shell"><p role="alert">{error}</p></main>;
+  if (error)
+    return (
+      <main className="shell">
+        <div className="problem" role="alert">
+          <p>The cockpit could not read the session: {error}</p>
+          <button type="button" onClick={() => location.reload()}>Try again</button>
+        </div>
+      </main>
+    );
   if (!snap) return <main className="shell" aria-busy="true" />;
-  const { summary: s, events } = snap;
+
+  const live = snap.summary.source === "live";
+  const { summary: s, events } = paused ?? snap;
+  const types = GROUPS[group]![1];
+  const shown = types.length ? events.filter((e) => types.includes(e.type)) : events;
 
   return (
     <main className="shell">
@@ -44,16 +68,22 @@ export function App() {
           {s.source === "sample" ? (
             <>Sample data · run <code>foresight cockpit session.jsonl</code> for yours</>
           ) : (
-            `Live · ${s.trace}`
+            `Live · ${s.trace}${paused ? " · paused" : ""}`
           )}
         </p>
       </header>
+      <p className="lede">
+        foresight sits between an AI agent and its tools. While the agent thinks, it runs the read-only call the agent
+        will probably make next, so the answer is ready when asked. A write throws every guess away.
+      </p>
       {s.passthrough && <p className="notice">Passing traffic through unchanged: {s.passthrough}</p>}
       <Stats s={s} />
+      <section aria-labelledby="tl-h">
+        <h2 id="tl-h">The session, as it happened</h2>
+        <Timeline events={events} live={live && !paused} />
+      </section>
       <div className="pair">
-        <section aria-labelledby="w-h">
-          <h2 id="w-h">Speculation width</h2>
-          <WidthChart events={events} />
+        <section aria-labelledby="t-h">
           <h2 id="t-h">By tool</h2>
           <table aria-labelledby="t-h">
             <thead>
@@ -72,15 +102,25 @@ export function App() {
           </table>
         </section>
         <section aria-labelledby="e-h">
-          <h2 id="e-h">
-            Events <span className="count">newest {Math.min(200, events.length)} of {events.length}</span>
-          </h2>
+          <div className="events-head">
+            <h2 id="e-h">
+              Events <span className="count">newest {Math.min(200, shown.length)} of {shown.length}</span>
+            </h2>
+            {live && (
+              <button type="button" onClick={() => setPaused(paused ? null : snap)}>{paused ? "Resume" : "Pause"}</button>
+            )}
+          </div>
+          <div className="chips" role="group" aria-label="Show events">
+            {GROUPS.map(([label], i) => (
+              <button key={label} type="button" aria-pressed={i === group} onClick={() => setGroup(i)}>{label}</button>
+            ))}
+          </div>
           <p className="legend">
             <span className="key" data-k="gain">answered early</span>
             <span className="key" data-k="waste">unused, cancelled or a write</span>
             <span className="key" data-k="other">everything else</span>
           </p>
-          <EventLog events={events} />
+          <EventLog events={shown} />
         </section>
       </div>
     </main>
