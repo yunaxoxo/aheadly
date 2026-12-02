@@ -20,7 +20,11 @@ export function Timeline({ events, live }: { events: TelemetryEvent[]; live: boo
   const of = (...types: string[]) => events.filter((e) => types.includes(e.type));
   const writes = of("epoch");
   const ticks = (list: TelemetryEvent[], cls: string, width = 3) =>
-    list.map((e, i) => <rect key={i} className={cls} x={x(e.t) - width / 2} y={4} width={width} height={16} />);
+    list.map((e, i) => (
+      <rect key={i} className={cls} x={x(e.t) - width / 2} y={4} width={width} height={16}>
+        <title>{`${clock(e.t)} · ${e.tool ?? e.type}`}</title>
+      </rect>
+    ));
 
   const widths = of("width");
   let step = "";
@@ -35,7 +39,7 @@ export function Timeline({ events, live }: { events: TelemetryEvent[]; live: boo
     { label: "Asked the server", note: "nothing was ready", draw: () => ticks(of("call"), "plain") },
     {
       label: "Speculated",
-      note: "amber: finished unused or cancelled",
+      note: "red: finished unused or cancelled",
       draw: () => [...ticks(of("speculate"), "spec", 2), ...ticks(of("wasted", "cancel"), "waste", 2)],
     },
     { label: "Guesses in parallel", note: "K, 0 to 3; falls when guesses miss", draw: () => <path d={step} className="step" /> },
@@ -58,7 +62,7 @@ export function Timeline({ events, live }: { events: TelemetryEvent[]; live: boo
         </div>
       ))}
       <div className="lane axis">
-        <div className="lane-label"><span className="key" data-k="waste">write: everything in flight dropped</span></div>
+        <div className="lane-label"><span className="key">write: everything in flight dropped</span></div>
         <div className="axis-labels num">
           <span>{clock(0)}</span>
           <span>{live ? `now · ${clock(end)}` : clock(end)}</span>

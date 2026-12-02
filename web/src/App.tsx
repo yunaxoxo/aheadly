@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { poll, type Snapshot } from "./api";
+import { clock } from "./format";
 import { EventLog } from "./components/EventLog";
 import { Stats } from "./components/Stats";
 import { Timeline } from "./components/Timeline";
@@ -64,6 +65,9 @@ export function App() {
     <main className="shell">
       <header className="top">
         <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />foresight <span>cockpit</span></h1>
+        <p className="clock num" aria-label={`Session length ${clock(events.at(-1)?.t ?? 0)}`}>
+          <span>session</span>{clock(events.at(-1)?.t ?? 0)}
+        </p>
         <p className="source" role="status">
           {s.source === "sample" ? (
             <>Sample data · run <code>foresight cockpit session.jsonl</code> for yours</>
@@ -84,17 +88,21 @@ export function App() {
       </section>
       <div className="pair">
         <section aria-labelledby="t-h">
-          <h2 id="t-h">By tool</h2>
+          <h2 id="t-h">By tool, most answered early first</h2>
           <table aria-labelledby="t-h">
             <thead>
-              <tr><th scope="col">tool</th><th scope="col">server</th><th scope="col">early</th><th scope="col">missed</th></tr>
+              <tr><th scope="col" className="sr">rank</th><th scope="col">tool</th><th scope="col">early</th><th scope="col">server</th><th scope="col">missed</th></tr>
             </thead>
             <tbody>
-              {Object.entries(s.tools).map(([tool, c]) => (
+              {Object.entries(s.tools)
+                .map(([tool, c]) => [tool, c, (c.hit ?? 0) + (c.wait_hit ?? 0)] as const)
+                .sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]))
+                .map(([tool, c, early], i) => (
                 <tr key={tool}>
+                  <td className="rank num">{i + 1}</td>
                   <th scope="row">{tool}</th>
+                  <td className="num early">{early}</td>
                   <td className="num">{c.call ?? 0}</td>
-                  <td className="num">{(c.hit ?? 0) + (c.wait_hit ?? 0)}</td>
                   <td className="num">{c.miss ?? 0}</td>
                 </tr>
               ))}
@@ -117,7 +125,8 @@ export function App() {
           </div>
           <p className="legend">
             <span className="key" data-k="gain">answered early</span>
-            <span className="key" data-k="waste">unused, cancelled or a write</span>
+            <span className="key" data-k="waste">unused or cancelled</span>
+            <span className="key" data-k="write">a write</span>
             <span className="key" data-k="other">everything else</span>
           </p>
           <EventLog events={shown} />
