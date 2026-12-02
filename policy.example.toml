@@ -1,0 +1,5 @@
+# Tools foresight may run before they are asked for. Only read-only tools belong here:
+# anything listed may run at any moment, any number of times, and its result may be thrown away.
+[speculate]
+allow = ["read_file", "search_code", "list_directory"]
+max_width = 3

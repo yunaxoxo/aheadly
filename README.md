@@ -1,86 +1,121 @@
 # foresight
 
-**Two-Level Branch Predictor, Intra-Turn Streaming Interceptor & Transparent MCP Proxy**
+**A transparent MCP proxy that runs the read-only tool call an agent is likely to make next, before it asks.**
 
-*Predict mid-stream. Speculate safely. Cancel cleanly. Eliminate tail latency.*
+foresight sits between an MCP client (Claude Code, Cursor, any agent) and an MCP server over stdio. After each tool
+call it predicts the next one from the recent history of calls, the way a CPU predicts where an indirect branch will
+jump, and runs the most likely candidates on the server in the background. If the agent then asks for one of them,
+the answer is already there. Only tools on an allowlist you write are ever run early, and any other call (anything
+that may write) discards everything in flight before it is forwarded, so a stale read is never served.
 
-`foresight` brings hardware-style **Yeh & Patt two-level adaptive branch prediction and speculative execution** to modern AI agent runtimes and interactive developer tools. Instead of waiting until an LLM finishes generating a full JSON tool call or a user finishes typing a command, `foresight` intercepts **partial token streams and live keystrokes**—pre-computing high-probability `PURE_READ` operations in isolated, cancellable worker lanes before the request is even committed.
-
----
-
-## Why `foresight`?
-
-Existing tool prefetchers wait until Step A finishes before guessing Step B, require intrusive code decorators, and lack resource controls when workloads turn unpredictable. `foresight` solves all three at the runtime and protocol layers:
-
-1. **Intra-Turn Streaming & Keystroke Interception:** Parses partial streaming tool-call JSON prefixes and live keystroke streams in real time—launching speculative execution *while* tokens are still arriving and firing cooperative cancellation tokens the millisecond a new token diverges.
-2. **Zero-Code-Change Transparent MCP Proxy (`foresight proxy`):** Sits transparently between any MCP client (Claude Code, Cursor, local agents) and downstream MCP servers, inspecting `Mcp-Method` / `Mcp-Name` metadata and accelerating read-only tool calls without modifying server code.
-3. **Rust Two-Level Adaptive Predictor (`foresight_core/`):** Combines a Global History Register (GHR), Pattern History Table (PHT), and streaming prefix trie in Rust via PyO3 to score candidate next actions in `< 50 microseconds`.
-4. **Capability Fence & Waste Circuit Breaker:** Enforces a strict `PURE_READ` vs. `MUTATING` capability gate so side-effecting calls never run speculatively, paired with a sliding-window **Waste Circuit Breaker** that dynamically throttles speculation width `K` (`0..3`) when hit rates drop.
-
----
-
-## Architecture Overview
-
-```text
-  [ Streaming Input: Partial LLM Tool-Call Tokens / Live Keystrokes ]
-                                  │
-                                  ▼
-         ┌─────────────────────────────────────────────────┐
-         │       foresight_core (Rust / PyO3 Kernel)       │
-         │  - 2-Level Adaptive Predictor (GHR + PHT)       │
-         │  - Streaming JSON / Keystroke Prefix Trie       │
-         │  - Adaptive Width Controller (K = 0..3)         │
-         └────────────────────────┬────────────────────────┘
-                                  │ Top-K (PURE_READ only)
-                 ┌────────────────┴────────────────┐
-                 ▼                                 ▼
-      [ Speculative Lane 0 ]            [ Speculative Lane 1 ]
-      (Bounded Worker +                 (Bounded Worker +
-       CancellationToken)                CancellationToken)
-                 │                                 │
-                 └────────────────┬────────────────┘
-                                  ▼
-                 [ Speculation Verification Buffer ]
-                   ├── EXACT HIT -> 0ms Instant Return & Commit
-                   └── DIVERGED  -> Instant Abort & Reclaim Slots
+```
+client ──stdio──▶ foresight proxy ──stdio──▶ MCP server
+                    │  tools/call?  ─▶ speculation table: ready → answer now (0 ms)
+                    │                                    running → wait for it
+                    │                                    absent → forward
+                    │  not on the allowlist? ─▶ advance the write epoch, cancel in-flight speculations, forward
+                    │  after each call ─▶ predictor (history-indexed target tables, Rust) ─▶ top K candidates
+                    │                     ─▶ allowlisted + not already running ─▶ speculative tools/call
+                    └─▶ telemetry (JSON lines) ─▶ cockpit
 ```
 
----
+**Status.** The proxy, policy, telemetry, cockpit, CLI, tests and CI are complete. The proxy relays every message
+unchanged today; acceleration switches on when the hand-written parts exist. They are being written as a learning
+project: the predictor, the canonical key, the speculation table, the width controller, the accelerator's decisions
+and the replay harness.
 
-## Local Development Setup
+| Part | State |
+|---|---|
+| Stdio proxy, policy, telemetry, cockpit, CLI, tests, CI | complete |
+| History-indexed target predictor (`foresight_core/src/predictor.rs`) | in progress |
+| Canonical call keys (`foresight/canon.py`) | in progress |
+| Speculation table with write epochs (`foresight/table.py`) | in progress |
+| Adaptive width controller (`foresight/breaker.py`) | in progress |
+| Accelerator decisions (`foresight/accelerator.py`) | in progress |
+| Offline replay benchmark (`foresight/replay.py`) | in progress |
+| Streamable HTTP transport, coverage hits, memory across sessions | planned |
+| Streaming hints from the model's token stream | planned |
 
-### Prerequisites
-* **Python 3.11+** & **Rust 1.78+** (via `rustup`, for `foresight_core`)
-* **Node.js / Playwright** (optional, for `web/` telemetry cockpit E2E audits)
+## Safety rules
 
-### 1. Clone & Configure
+| Rule | What it means |
+|---|---|
+| Allowlist only | A tool runs early only if your policy file lists it. A server's `readOnlyHint` is printed as a suggestion and never trusted on its own. The proxy checks the allowlist itself, not only the code that decides what to predict. |
+| Write epochs | A call to any tool not on the allowlist advances an epoch before it is forwarded. Results from an older epoch are dropped, never served. |
+| Exact answers | A response served from a speculation is the server's response, with only its `id` changed to the client's. |
+| Bounded work | At most `max_width` (0 to 3) speculations after each call, falling to 0 when predictions keep missing. |
+| Transparent by default | With no policy, or until the accelerator exists, every byte is relayed unchanged. |
+
+## Quick start
+
 ```bash
-git clone [https://github.com/yourusername/foresight.git](https://github.com/yourusername/foresight.git)
-cd foresight
-cp .env.example .env
+uv venv --python 3.13 .venv && source .venv/bin/activate
+uv pip install -e '.[dev]'          # maturin builds the Rust extension
+pytest -ra                          # each skip names the piece it waits for
 ```
 
-### 2. Build Core Predictor & Install Dependencies
+After editing Rust: `maturin develop --release`. The scaffold is healthy when these pass:
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows (PowerShell): .venv\Scripts\Activate.ps1
-pip install maturin pytest hypothesis fastapi uvicorn httpx
-maturin develop --release -m foresight_core/Cargo.toml
+cargo clippy --all-targets -- -D warnings && cargo test
+ruff check . && pytest -ra
+(cd web && npm ci && npm run build) # strict TypeScript, then the cockpit into foresight/ui/static
 ```
 
-### 3. Run Trace Benchmarks, MCP Proxy & Telemetry Cockpit
+Put foresight in front of a server in your MCP client's configuration:
+
+```json
+{ "mcpServers": { "files": {
+    "command": "foresight",
+    "args": ["proxy", "--policy", "policy.toml", "--trace", "session.jsonl", "--", "npx", "-y", "@modelcontextprotocol/server-filesystem", "."]
+} } }
+```
+
+Then watch it: `foresight cockpit session.jsonl` (http://127.0.0.1:8767). `policy.example.toml` is a starting policy.
+
+## Command line
+
+In `proxy` mode standard output carries MCP protocol bytes only, and foresight exits with the server's own exit code.
+Otherwise standard output carries data (JSON) and the exit codes are `0` success, `1` a foresight error (a bad policy,
+an unbuilt piece), `2` usage. Messages always go to standard error.
+
+| Command | Does |
+|---|---|
+| `foresight proxy [--policy P] [--trace T] [--record-arguments] -- CMD ...` | run an MCP server behind foresight |
+| `foresight cockpit TRACE [--port 8767]` | serve the cockpit for a telemetry file |
+| `foresight replay TRACE [--policy P]` | simulate acceleration over a recorded session; JSON report |
+| `foresight anonymize TRACE OUT` | hash every argument string (keyed by `FORESIGHT_SALT`) so a session can be shared |
+| `foresight key TOOL [ARGS_JSON]` | print a call's canonical key |
+
+`--record-arguments` adds each call's arguments to the trace so it can be replayed. Arguments can contain file paths
+and contents; the cockpit never serves them.
+
 ```bash
-# Run deterministic hit/miss, streaming divergence & cancellation safety tests
-pytest
-
-# Wrap any existing MCP server transparently with speculative acceleration
-foresight proxy --target "<mcp-server-command>"
-
-# Launch the Live Speculation Telemetry Cockpit
-uvicorn foresight.server:app --reload
+foresight replay traces/agent-session.jsonl --policy policy.example.toml | jq '{hits, misses, saved_ms}'
 ```
 
----
+## Layout
+
+| Path | Holds |
+|---|---|
+| `foresight_core/` | The PyO3 crate, imported as `foresight._core`: `lib.rs` (the finished boundary), `predictor.rs`. |
+| `foresight/` | `proxy.py` (stdio relay), `policy.py`, `telemetry.py`, `canon.py`, `table.py`, `breaker.py`, `accelerator.py`, `replay.py`, `server.py`, `cli.py`. |
+| `foresight/ui/static/` | The built cockpit. |
+| `web/` | The cockpit source: React and TypeScript. `src/sample.json` is an illustrative session. |
+| `traces/agent-session.jsonl` | A synthetic recorded session (73 calls of a coding agent) for replay and tests. |
+| `tests/` | Contract tests, and `fake_server.py`, a minimal MCP server. A test whose code is not written yet skips itself. |
+
+## Sharing a session
+
+Recorded arguments can contain file paths and contents. `foresight anonymize` rewrites every string inside them as a
+keyed hash (`FORESIGHT_SALT`, 16 to 64 bytes, kept private): which calls were identical survives, so replay gives the
+same result, and nothing readable does.
+
+## Cockpit
+
+Six numbers (calls, answered early, time saved, speculated and unused, writes, current width), the width over the
+session with writes marked, per-tool counts, and every event in words, newest first. It polls a running session
+every second. With no server it shows a bundled, illustrative session and says so.
 
 ## Author & License
 

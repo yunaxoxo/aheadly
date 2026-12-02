@@ -1,0 +1,43 @@
+[build-system]
+# maturin compiles foresight_core/ into foresight/_core.*.so
+requires = ["maturin>=1.9.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "foresight"
+description = "A transparent MCP proxy that speculatively runs the read-only tool call an agent is likely to make next"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+keywords = ["mcp", "model-context-protocol", "agents", "speculative-execution", "latency", "proxy"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries",
+]
+# Standard library only at runtime: asyncio, json, tomllib, http.server.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["maturin>=1.9.4,<2.0", "pytest>=8.0", "hypothesis>=6.100", "ruff>=0.6"]
+
+[project.scripts]
+foresight = "foresight.cli:main"
+
+[tool.maturin]
+manifest-path = "foresight_core/Cargo.toml"
+module-name = "foresight._core"
+python-source = "."
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
