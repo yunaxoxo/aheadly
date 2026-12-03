@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { poll, type Snapshot } from "./api";
 import { clock } from "./format";
 import { EventLog } from "./components/EventLog";
@@ -64,7 +65,7 @@ export function App() {
   return (
     <main className="shell">
       <header className="top">
-        <h1><img className="mark" src="./favicon.svg" alt="" width={22} height={22} />aheadly <span>cockpit</span></h1>
+        <h1><img className="mark" src="./mark.svg" alt="" width={22} height={22} />aheadly <span>cockpit</span></h1>
         <p className="clock num" aria-label={`Session length ${clock(events.at(-1)?.t ?? 0)}`}>
           <span>session</span>{clock(events.at(-1)?.t ?? 0)}
         </p>
@@ -76,19 +77,22 @@ export function App() {
           )}
         </p>
       </header>
+      <div className="intro">
       <p className="lede">
         aheadly sits between an AI agent and its tools. While the agent thinks, it runs the read-only call the agent
         will probably make next, so the answer is ready when asked. A write throws every guess away.
       </p>
-      {s.passthrough && <p className="notice">Passing traffic through unchanged: {s.passthrough}</p>}
       <Stats s={s} />
-      <section aria-labelledby="tl-h">
+      </div>
+      {s.passthrough && <p className="notice">Passing traffic through unchanged: {s.passthrough}</p>}
+      <section aria-labelledby="tl-h" className="panel">
         <h2 id="tl-h">The session, as it happened</h2>
         <Timeline events={events} live={live && !paused} />
       </section>
       <div className="pair">
-        <section aria-labelledby="t-h">
-          <h2 id="t-h">By tool, most answered early first</h2>
+        <section aria-labelledby="t-h" className="panel">
+          <h2 id="t-h">By tool</h2>
+          <p className="sub">Most answered early first</p>
           <table aria-labelledby="t-h">
             <thead>
               <tr><th scope="col" className="sr">rank</th><th scope="col">tool</th><th scope="col">early</th><th scope="col">server</th><th scope="col">missed</th></tr>
@@ -109,13 +113,16 @@ export function App() {
             </tbody>
           </table>
         </section>
-        <section aria-labelledby="e-h">
+        <section aria-labelledby="e-h" className="panel">
           <div className="events-head">
             <h2 id="e-h">
               Events <span className="count">newest {Math.min(200, shown.length)} of {shown.length}</span>
             </h2>
             {live && (
-              <button type="button" onClick={() => setPaused(paused ? null : snap)}>{paused ? "Resume" : "Pause"}</button>
+              <button type="button" onClick={() => setPaused(paused ? null : snap)}>
+                {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+                {paused ? "Resume" : "Pause"}
+              </button>
             )}
           </div>
           <div className="chips" role="group" aria-label="Show events">
