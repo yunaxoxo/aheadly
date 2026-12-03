@@ -164,12 +164,19 @@ td.rank { width: 2em; padding-left: 0; color: var(--text-3); }
 .events-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .events-head h2 { margin: 0; }
 .count { font: 400 var(--text-xs) var(--font-ui); color: var(--text-3); letter-spacing: 0; margin-left: var(--space-2); }
-.chips { display: flex; overflow-x: auto; margin: 0 0 var(--space-3); border: var(--hairline) solid var(--line-2); border-radius: var(--radius-sm); width: fit-content; max-width: 100%; }
-.chips button { min-height: 36px; border: 0; border-radius: 0; white-space: nowrap; background: none; font-size: var(--text-xs); }
+.chips { display: flex; overflow-x: auto; margin: 0 0 var(--space-4); border: var(--hairline) solid var(--line-2); border-radius: var(--radius-sm); }
+.chips button { flex: 1 0 auto; justify-content: center; min-height: 40px; border: 0; border-radius: 0; white-space: nowrap; background: none; font-size: var(--text-xs); }
+.chips button:hover:not([aria-pressed="true"]) { background: var(--sunken); }
+.chips button[aria-pressed="true"] { background: var(--accent); }
 .chips button + button { border-left: var(--hairline) solid var(--line-2); }
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-3); font-size: var(--text-xs); color: var(--text-3); }
-.legend .key::before, .events li > span:last-child::before { content: ""; display: inline-block; width: 6px; height: 6px;
-  margin-right: var(--space-2); vertical-align: 2px; background: var(--spec); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0 0 var(--space-3); font-size: var(--text-xs); color: var(--text-3); }
+.legend .key { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* Every marker sits in the same 6px slot, so the labels after it start on one line */
+.legend .key::before, .events li > span:last-child::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px;
+  vertical-align: middle; background: var(--spec); }
+.events li > span:last-child::before { margin-right: var(--space-2); position: relative; top: -1px; }
+/* A wrapped line hangs under the words, not under the marker (6px marker + 8px gap) */
+.events li > span:last-child { padding-left: 14px; text-indent: -14px; }
 .legend .key[data-k="gain"]::before { background: var(--gain); }
 .legend .key[data-k="waste"]::before { background: var(--waste); }
 .events { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; border-top: var(--hairline) solid var(--line-2);
@@ -181,7 +188,8 @@ td.rank { width: 2em; padding-left: 0; color: var(--text-3); }
 .events li[data-type="cancel"] > span:last-child::before { background: var(--waste); }
 /* A write is a thin ink rule everywhere it appears: the chart, its key, the legend and the log */
 .events li[data-type="epoch"] > span:last-child::before, .legend .key[data-k="write"]::before {
-  width: 1px; height: 12px; margin: 0 var(--space-2) 0 3px; vertical-align: -1px; background: var(--text); opacity: 0.5; }
+  height: 12px; background: linear-gradient(var(--text-2), var(--text-2)) center / 1px 100% no-repeat; }
+.events li[data-type="epoch"] > span:last-child::before { top: 0; }
 .events li[data-type="speculate"], .events li[data-type="width"] { color: var(--text-2); }
 
 /* Controls: pit-wall switches. Pace yellow marks the one that is on */
